@@ -12,7 +12,8 @@
 #                      defaults to <output_library>.log
 #
 # Output:
-#   <output_library>.lib, <output_library>.idx, <output_library>.num
+#   <output_library>.lib, <output_library>.idx, <output_library>.num, <output_library>.syn, ...
+#   (all files lib2nist creates in the output subdir, excluding .log)
 
 set -euo pipefail
 
