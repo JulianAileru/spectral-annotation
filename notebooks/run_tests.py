@@ -19,8 +19,8 @@ obj = MSPepSearch(query=query,
 
 # TEST 1: Confirm Output of small_msms_spectrum_example corresponds with R impl (Completed)
 # TEST 2: Confirm NISTHRMSMS 1 and 2 Libraries work for Search along with HMDB (Completed)
-# TEST 3: Confirm Parallel Function works on large msp files 
-# TEST 3: Confirm No hits are return when using negative mode library ()
+# TEST 3: Confirm Parallel Function works on large msp files (Completed,n=50722)
+
 start_time = time.perf_counter()
 obj.run(output_path="example/TEST/large_msms_example_IDENTITY_MSMS.txt",n_cores=4)
 end_time = time.perf_counter()
