@@ -8,6 +8,8 @@ import subprocess
 from enum import Enum
 from tqdm import tqdm
 
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
 
 class SearchAlgorithm(Enum):
     """
@@ -31,6 +33,26 @@ class SearchAlgorithm(Enum):
     def __init__(self, flags: str, hires: bool):
         self.flags = flags
         self.hires = hires
+class NistSpectralLibrary(Enum):
+    # -- Public/Proprietary Libraries -- 
+    MAINLIB = ("/spectral-annotation/spectral_libraries/NIST/MAINLIB","P",False)
+    NISTHRMSMS_1 = ("/spectral-annotation/spectral_libraries/NIST/hr_msms_nist",None,False)
+    NISTHRMSMS_2 = ("/spectral-annotation/spectral_libraries/NIST/hr_msms_nist#2",None,False)
+    HMDB_POS = ("/spectral-annotation/spectral_libraries/HMDB/NIST-MS-Positive/hmdb_experimental_P","P",False)
+    TOXCAST_POS = ("/spectral-annotation/spectral_libraries/","P",False)
+    GNPS_POS = ("/spectral-annotation/spectral_libraries/","P",False)
+    MONA_POS = ("/spectral-annotation/spectral_libraries/","P",False)
+
+    # -- Inhouse Libraries --
+    ENVIRONMENT_POS_1 = ("/spectral-annotation/spectral_libraries/","P",True)
+    DRUG_POS_2 = ("/spectral-annotation/spectral_libraries/","P",True)
+    MICROBIOME_POS_3 = ("/spectral-annotation/spectral_libraries/","P",True)
+    ENDOGENOUS_POS_4 = ("/spectral-annotation/spectral_libraries/","P",True)
+    FOODOME_POS_5 = ("/spectral-annotation/spectral_libraries/","P",True)
+    def __init__(self,path:str,ion_mode:Literal["P","N",None],InhouseLibrary:bool):
+        self.path = Path(path)
+        self.ion_mode = ion_mode
+        self.inhouse = InhouseLibrary # If the library is inhouse the you may compute retention time error
 
 
 
@@ -45,9 +67,8 @@ class MSPepSearch:
 
     Args:
         query: MSP file of spectra to search.
-        library: SpectralLibrary holding the reference MSP files and container config.
+        libraries: NistSpectralLibrary holding the reference Library in NIST Format.
         algorithm: Search preset (see SearchAlgorithm).
-        lib_paths: Host-side paths to NIST-format library directories.
         runtime: Container runtime — ``'docker'`` or ``'apptainer'``.
         verbose: Print a tqdm progress bar during parallel runs.
         return_best_hits_only: Emit only the top-ranked hit per query spectrum.
@@ -62,9 +83,8 @@ class MSPepSearch:
     def __init__(
         self,
         query: MspFile,
-        library: SpectralLibrary,
+        libraries: list[NistSpectralLibrary],
         algorithm: SearchAlgorithm,
-        lib_paths: list[str],
         runtime: Literal["docker", "apptainer"] = "docker",
         verbose: bool = True,
         return_best_hits_only: bool = False,
@@ -76,9 +96,8 @@ class MSPepSearch:
         image: str = "ghcr.io/julianaileru/spectral-annotation/mspepsearch:latest",
     ):
         self.query = query
-        self.library = library
+        self.libraries = libraries
         self.algorithm = algorithm
-        self.lib_paths = lib_paths
         self.runtime = runtime
         self.verbose = verbose
         self.return_best_hits_only = return_best_hits_only
@@ -94,20 +113,22 @@ class MSPepSearch:
         """Return the algorithm's MSPepSearch positional flag string."""
         return self.algorithm.flags
 
-    def _build_cmd(self, input_path: str, lib_paths: list[str], output_path: str, lib_in_mem: bool = True) -> list[str]:
+    def _build_cmd(self, input_path: str, output_path: str, lib_in_mem: bool = True) -> list[str]:
         """
         Construct the MSPepSearch64.exe command for execution inside the container.
 
         Args:
             input_path: Container-side path to the input MSP file.
-            lib_paths: Container-side paths to NIST library directories.
             output_path: Container-side path for the tab-separated results file.
             lib_in_mem: Load libraries into RAM before searching (faster for large query files).
         """
         cmd = ["run_with_wine_prefix.sh", "wine64", "/opt/mspepsearch/MSPepSearch64.exe", self._build_positional_flags()]
         cmd += ["/INP", input_path]
-        for lib in lib_paths:
-            cmd += ["/LIB", lib]
+        for lib in self.libraries:
+            if lib == NistSpectralLibrary.MAINLIB:
+                cmd += ["/MAIN", lib.path.as_posix()]
+            else:
+                cmd += ["/LIB", lib.path.as_posix()]
         if lib_in_mem:
             cmd += ["/LibInMem"]
 
@@ -160,14 +181,12 @@ class MSPepSearch:
         output_bind = f"{output_dir}:/work/output"
         container_output = "/work/output/" + Path(output_path).resolve().name
 
-        container_lib_paths = []
         lib_binds = []
-        for i, lib in enumerate(self.lib_paths):
-            container_lib = f"/work/lib{i}"
-            lib_binds.append(f"{self._to_docker_path(lib)}:{container_lib}")
-            container_lib_paths.append(container_lib)
+        for lib in self.libraries:
+            host_path = self._to_docker_path(str(REPO_ROOT / lib.path.relative_to("/spectral-annotation")))
+            lib_binds.append(f"{host_path}:{lib.path.as_posix()}")
 
-        mspepsearch_cmd = self._build_cmd("/work/input.msp", container_lib_paths, container_output)
+        mspepsearch_cmd = self._build_cmd("/work/input.msp", container_output)
 
         if self.runtime == "docker":
             container_cmd = ["docker", "run", "--rm", "-v", input_bind, "-v", output_bind]
@@ -213,13 +232,13 @@ class MSPepSearch:
             def _run_chunk(i: int) -> None:
                 worker = MSPepSearch(
                     query=MspFile(path=chunk_inputs[i], ion_mode=self.query.ion_mode),
-                    library=self.library,
+                    libraries=self.libraries,
                     algorithm=self.algorithm,
-                    lib_paths=self.lib_paths,
                     runtime=self.runtime,
                     verbose=self.verbose,
                     return_best_hits_only=self.return_best_hits_only,
                     precursor_mz_tol=self.precursor_mz_tol,
+                    ignore_precursor_mz_tol=self.ignore_precursor_mz_tol,
                     fragment_mz_tol=self.fragment_mz_tol,
                     max_hits=self.max_hits,
                     min_match_factor=self.min_match_factor,
@@ -241,6 +260,7 @@ class MSPepSearch:
         cmd = self._build_container_cmd(output_path)
         env = os.environ.copy()
         env["MSYS_NO_PATHCONV"] = "1"
+        env["MSYS2_ARG_CONV_EXCL"] = "*"
         subprocess.run(cmd, check=True, env=env)
 
     @staticmethod

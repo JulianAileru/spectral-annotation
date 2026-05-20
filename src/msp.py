@@ -32,6 +32,7 @@ class MspFile:
     "name": "Name",
     "formula": "Formula",
     "exactmass": "MW",
+    "mw":"MW",
     "precursormz": "PrecursorMz",
     "ion_mode": "IonMode",
     "num peaks": "NumPeaks",
