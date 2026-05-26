@@ -3,3 +3,4 @@ spectral_libraries/NIST/*
 spectral_libraries/HMDB/HMDB_ARCHIVE
 examples/INPUT/*.msp
 example/TEST/*.txt
+presentations/*

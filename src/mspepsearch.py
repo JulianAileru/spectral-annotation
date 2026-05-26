@@ -73,8 +73,8 @@ class MSPepSearch:
         verbose: Print a tqdm progress bar during parallel runs.
         return_best_hits_only: Emit only the top-ranked hit per query spectrum.
         precursor_mz_tol: Precursor mass tolerance in ppm.
-        fragment_mz_tol: Fragment ion tolerance in Da.
-        ignore_precursor_mz_tol: Window (Da) around the precursor to exclude from fragment matching.
+        fragment_mz_tol: Fragment ion tolerance in ppm.
+        ignore_precursor_mz_tol: Window (ppm) around the precursor to exclude from fragment matching.
         max_hits: Maximum library hits to report per query spectrum.
         min_match_factor: Minimum match factor (0–999) for a hit to be reported.
         image: Container image tag (Docker) or path to ``.sif`` (Apptainer).
@@ -88,9 +88,9 @@ class MSPepSearch:
         runtime: Literal["docker", "apptainer"] = "docker",
         verbose: bool = True,
         return_best_hits_only: bool = False,
-        precursor_mz_tol: float = 20,
-        fragment_mz_tol: float = 0.01,
-        ignore_precursor_mz_tol: float = 1.6,
+        precursor_mz_tol: float = 5,
+        fragment_mz_tol: float = 15,
+        ignore_precursor_mz_tol: float = 5,
         max_hits: int = 100,
         min_match_factor: int = 500,
         image: str = "ghcr.io/julianaileru/spectral-annotation/mspepsearch:latest",
@@ -134,15 +134,14 @@ class MSPepSearch:
 
         if self.algorithm.name == "IDENTITY_MSMS":
             cmd += ["/ZPPM", str(self.precursor_mz_tol)]
-            cmd += ["/ZI",str(self.ignore_precursor_mz_tol)]
-            cmd += ["/M", str(self.fragment_mz_tol)]
+            cmd += ["/ZIPPM",str(self.ignore_precursor_mz_tol)]
+            cmd += ["/MPPM", str(self.fragment_mz_tol)]
         elif self.algorithm.name == "IDENTITY_HIRES":
-            cmd += ["/M",str(self.fragment_mz_tol)]
+            cmd += ["/MPPM",str(self.fragment_mz_tol)]
         elif self.algorithm.name == "SIMILARITY_MSMS_HYBRID":
-            cmd += ['/ZPPM',str(self.precursor_mz_tol)]
-            cmd += ["/M",str(self.fragment_mz_tol)]
+            raise NotImplementedError
         elif self.algorithm.name == 'SIMILARITY_MSMS_EI':
-            pass 
+            raise NotImplementedError
         else:
             raise ValueError("Algorithm Not Found")
         
