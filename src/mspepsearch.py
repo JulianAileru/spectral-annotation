@@ -8,7 +8,7 @@ import subprocess
 from enum import Enum
 from tqdm import tqdm
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(os.path.abspath(__file__)).parent.parent
 
 
 class SearchAlgorithm(Enum):
@@ -25,9 +25,9 @@ class SearchAlgorithm(Enum):
         SIMILARITY_MSMS_EI: Electron-ionization similarity search (no precursor filter).
     """
 
-    IDENTITY_MSMS          = ("azlGmi", True)
-    IDENTITY_HIRES         = ("aulGd", True)
-    SIMILARITY_MSMS_HYBRID = ("aylGd", True)
+    IDENTITY_MSMS          = ("azlDmi", True)
+    IDENTITY_HIRES         = ("aulDd", True)
+    SIMILARITY_MSMS_HYBRID = ("aylDd", True)
     SIMILARITY_MSMS_EI     = ("Md", False)
 
     def __init__(self, flags: str, hires: bool):
@@ -165,7 +165,7 @@ class MSPepSearch:
     @staticmethod
     def _to_docker_path(path: str) -> str:
         """Convert a host path to Docker-compatible POSIX format (e.g. ``C:\\foo`` → ``/c/foo`` on Windows)."""
-        p = Path(path).resolve()
+        p = Path(os.path.abspath(path))
         if sys.platform == "win32":
             drive, rest = os.path.splitdrive(str(p))
             return "/" + drive[0].lower() + rest.replace("\\", "/")
@@ -173,19 +173,22 @@ class MSPepSearch:
 
     def _build_container_cmd(self, output_path: str) -> list[str]:
         """Build the full Docker/Apptainer command with all volume bindings and the MSPepSearch sub-command."""
-        input_path = self._to_docker_path(str(self.query.path))
-        output_dir = self._to_docker_path(str(Path(output_path).resolve().parent))
+        input_file = Path(os.path.abspath(str(self.query.path)))
+        input_dir = self._to_docker_path(str(input_file.parent))
+        output_dir = self._to_docker_path(str(Path(os.path.abspath(output_path)).parent))
 
-        input_bind = f"{input_path}:/work/input.msp"
+        input_bind = f"{input_dir}:/work/input"
         output_bind = f"{output_dir}:/work/output"
-        container_output = "/work/output/" + Path(output_path).resolve().name
+        container_input = f"/work/input/{input_file.name}"
+        container_output = "/work/output/" + Path(os.path.abspath(output_path)).name
 
         lib_binds = []
         for lib in self.libraries:
-            host_path = self._to_docker_path(str(REPO_ROOT / lib.path.relative_to("/spectral-annotation")))
-            lib_binds.append(f"{host_path}:{lib.path.as_posix()}")
+            host_lib_parent = self._to_docker_path(str(REPO_ROOT / lib.path.relative_to("/spectral-annotation").parent))
+            container_lib_parent = lib.path.parent.as_posix()
+            lib_binds.append(f"{host_lib_parent}:{container_lib_parent}")
 
-        mspepsearch_cmd = self._build_cmd("/work/input.msp", container_output)
+        mspepsearch_cmd = self._build_cmd(container_input, container_output)
 
         if self.runtime == "docker":
             container_cmd = ["docker", "run", "--rm", "-v", input_bind, "-v", output_bind]
