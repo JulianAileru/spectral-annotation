@@ -1,0 +1,8 @@
+> MSPepSearch ver. 0.9.7.1 build Fri Mar 15 13:11:23 2024. Started 05/27/26 at 20:32:29. Command line:
+> "Z:\opt\mspepsearch\MSPepSearch64.exe" azlGmi /INP /work/input/lamotrigine_hmdb.msp /LIB /spectral-annotation/spectral_libraries/HMDB/NIST-MS-Positive/hmdb_experimental_P /LIB /spectral-annotation/spectral_libraries/NIST/hr_msms_nist /LIB /spectral-annotation/spectral_libraries/NIST/hr_msms_nist#2 /LibInMem /ZPPM 5 /ZIPPM 5 /MPPM 15 /MatchPolarity /MatchCharge /OUTTAB /work/output/mspepsearchpy_lamotrigine_hmdb_test_best_hit_only_include_nist_libraries.txt /HITS 100 /All /MinMF 100 /OutPrecursorType /OutMW /OutChemForm /OutIK /OutDeltaMW /OutCE /OutRevMF /OutRRevMF /OutSrchID /OutNumMP /OutBestHitsOnly
+>
+Unknown	uID	uInChIKey	Rank	Library	Id	Mass	DeltaMW	Lib MW	Score	Dot Product	Prob(%)	Rev-Dot	PSS-Dot	NumMP	Peptide	Charge	Formula	Prec.Type	CE	FlankRes	Mods	Pep	InChIKey	Nreps	Tfratio	Protein
+Lamotrigine	0	PYZRQGJRPPTADH-UHFFFAOYSA-N	1	hmdb_experimental_P	1	255.008		255	999	999	98.8	999	999	34	Lamotrigine	1	C9H7Cl2N5	[M+H]+	90				PYZRQGJRPPTADH-UHFFFAOYSA-N			
+Lamotrigine	0	PYZRQGJRPPTADH-UHFFFAOYSA-N	25	hr_msms_nist#2	92372	255.008		255	114	252	1.0	874	259	3	Irsogladine	1	C9H7Cl2N5	[M+H]+	NCE=65%				ATCGGEJZONJOCL-UHFFFAOYSA-N			
+>
+> Completed. 1 spectra in 0.617 sec, process time = 10.892 sec (read 0.002s print 0.004s init pio 0.000s aux 0.000s sp 0.000s, search only: 0.000s+0.610s=0.610s, 1.63844 spec/s) 1.62151 spec/s Compared 89 spec (144.315 spec/s), No spectra compared 0, No hits 0, peaks/spec 34.00

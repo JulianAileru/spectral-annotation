@@ -25,9 +25,9 @@ class SearchAlgorithm(Enum):
         SIMILARITY_MSMS_EI: Electron-ionization similarity search (no precursor filter).
     """
 
-    IDENTITY_MSMS          = ("azlDmi", True)
-    IDENTITY_HIRES         = ("aulDd", True)
-    SIMILARITY_MSMS_HYBRID = ("aylDd", True)
+    IDENTITY_MSMS          = ("azlGmi", True)
+    IDENTITY_HIRES         = ("aulGd", True)
+    SIMILARITY_MSMS_HYBRID = ("aylGd", True)
     SIMILARITY_MSMS_EI     = ("Md", False)
 
     def __init__(self, flags: str, hires: bool):
@@ -156,6 +156,10 @@ class MSPepSearch:
                 "/OutChemForm",
                 "/OutIK",
                 "/OutDeltaMW",
+                "/OutCE",
+                "/OutRevMF",
+                "/OutRRevMF",
+                "/OutSrchID",
                 "/OutNumMP"]
         if self.return_best_hits_only:
             cmd += ["/OutBestHitsOnly"]
