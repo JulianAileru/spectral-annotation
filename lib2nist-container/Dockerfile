@@ -1,7 +1,4 @@
-# nist-tools: Wine + lib2nist + MSPepSearch64 for metabolomics annotation
-#
-# Build context expects:
-#   ./binaries/MSPepSearch64.zip   (from NIST)
+# nist-tools: Wine + lib2nist for MSP spectral library conversion
 #
 # Build (run from project root so src/ is in context):
 #   docker build -f lib2nist-container/Dockerfile -t nist-tools:latest .
@@ -12,7 +9,8 @@
 #   ssh longleaf
 #   apptainer build nist-tools.sif docker-archive://nist-tools.tar
 
-FROM ubuntu:22.04
+# hadolint ignore=DL3029
+FROM --platform=linux/amd64 ubuntu:22.04
 
 ENV DEBIAN_FRONTEND=noninteractive \
     WINEDEBUG=-all \
@@ -38,12 +36,9 @@ RUN apt-get update && \
 # Stage NIST binaries
 COPY lib2nist-container/binaries/ /tmp/binaries/
 
-RUN mkdir -p /opt/mspepsearch && \
-    mkdir -p /opt/lib2nist && \
-    cd /opt/mspepsearch && unzip -o /tmp/binaries/MSPepSearch.zip && \
+RUN mkdir -p /opt/lib2nist && \
     cd /opt/lib2nist && unzip -o /tmp/binaries/lib2nist.zip && \
     rm -rf /tmp/binaries && \
-    chmod -R a+rX /opt/mspepsearch && \
     chmod -R a+rX /opt/lib2nist
 
 # Pre-initialize the 64-bit Wine prefix used by both tools.
@@ -56,7 +51,6 @@ RUN WINEDLLOVERRIDES="winemenubuilder.exe=d" xvfb-run wineboot --init && \
 # Reset env so callers must explicitly invoke via the helper
 ENV WINEPREFIX= WINEARCH=
 
-ENV PATH=/opt/mspepsearch/2024_03_15_MSPepSearch_x64:$PATH
 ENV PATH=/opt/lib2nist/:$PATH
 # Helper to copy the prefix to a writable location and exec a Wine command.
 # Usage:

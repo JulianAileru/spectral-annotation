@@ -1,15 +1,13 @@
 from dataclasses import dataclass
 from pathlib import Path
 import sys, os, tempfile, concurrent.futures
-sys.path.append(os.path.abspath(r"C:\Users\jaileru\Projects\spectral-annotation"))
+REPO_ROOT = Path(os.path.abspath(__file__)).parent.parent
+sys.path.append(os.path.abspath(REPO_ROOT))
 from src.msp import MspFile, SpectralLibrary
 from typing import Optional, Literal
 import subprocess
 from enum import Enum
 from tqdm import tqdm
-
-REPO_ROOT = Path(os.path.abspath(__file__)).parent.parent
-
 
 class SearchAlgorithm(Enum):
     """
@@ -34,25 +32,28 @@ class SearchAlgorithm(Enum):
         self.flags = flags
         self.hires = hires
 class NistSpectralLibrary(Enum):
-    # -- Public/Proprietary Libraries -- 
-    MAINLIB = ("/spectral-annotation/spectral_libraries/NIST/MAINLIB","P",False)
-    NISTHRMSMS_1 = ("/spectral-annotation/spectral_libraries/NIST/hr_msms_nist",None,False)
-    NISTHRMSMS_2 = ("/spectral-annotation/spectral_libraries/NIST/hr_msms_nist#2",None,False)
-    HMDB_POS = ("/spectral-annotation/spectral_libraries/HMDB/NIST-MS-Positive/hmdb_experimental_P","P",False)
-    TOXCAST_POS = ("/spectral-annotation/spectral_libraries/","P",False)
-    GNPS_POS = ("/spectral-annotation/spectral_libraries/","P",False)
-    MONA_POS = ("/spectral-annotation/spectral_libraries/","P",False)
+    #                         container path                       host path (relative to REPO_ROOT/spectral_libraries/)  ion_mode  inhouse
+    # -- Public/Proprietary Libraries --
+    MAINLIB         = ("/spectral_libraries/MAINLIB",              "NIST/MAINLIB",              "P",   False)
+    NISTHRMSMS_1    = ("/spectral_libraries/hr_msms_nist",         "NIST/hr_msms_nist",         None,  False)
+    NISTHRMSMS_2    = ("/spectral_libraries/hr_msms_nist#2",       "NIST/hr_msms_nist#2",       None,  False)
+    HMDB_POS        = ("/spectral_libraries/HMDB_POS_EXP_NIST_LIB","HMDB/HMDB_POS_EXP_NIST_LIB","P",  False)
+    TOXCAST_POS     = ("/spectral_libraries/TOXCAST_POS",          "TOXCAST/TOXCAST_POS",       "P",   False)
+    GNPS_POS        = ("/spectral_libraries/GNPS_POS",             "GNPS/GNPS_POS",             "P",   False)
+    MONA_POS        = ("/spectral_libraries/MONA_POS",             "MONA/MONA_POS",             "P",   False)
 
     # -- Inhouse Libraries --
-    ENVIRONMENT_POS_1 = ("/spectral-annotation/spectral_libraries/","P",True)
-    DRUG_POS_2 = ("/spectral-annotation/spectral_libraries/","P",True)
-    MICROBIOME_POS_3 = ("/spectral-annotation/spectral_libraries/","P",True)
-    ENDOGENOUS_POS_4 = ("/spectral-annotation/spectral_libraries/","P",True)
-    FOODOME_POS_5 = ("/spectral-annotation/spectral_libraries/","P",True)
-    def __init__(self,path:str,ion_mode:Literal["P","N",None],InhouseLibrary:bool):
+    ENVIRONMENT_POS_1  = ("/spectral_libraries/ENVIRONMENT_POS_1", "Inhouse/ENVIRONMENT_POS_1", "P",   True)
+    DRUG_POS_2         = ("/spectral_libraries/DRUG_POS_2",        "Inhouse/DRUG_POS_2",        "P",   True)
+    MICROBIOME_POS_3   = ("/spectral_libraries/MICROBIOME_POS_3",  "Inhouse/MICROBIOME_POS_3",  "P",   True)
+    ENDOGENOUS_POS_4   = ("/spectral_libraries/ENDOGENOUS_POS_4",  "Inhouse/ENDOGENOUS_POS_4",  "P",   True)
+    FOODOME_POS_5      = ("/spectral_libraries/FOODOME_POS_5",     "Inhouse/FOODOME_POS_5",     "P",   True)
+
+    def __init__(self, path: str, host_path: str, ion_mode: Literal["P","N",None], inhouse: bool):
         self.path = Path(path)
+        self.host_path = Path(host_path)  # relative to REPO_ROOT/spectral_libraries/
         self.ion_mode = ion_mode
-        self.inhouse = InhouseLibrary # If the library is inhouse the you may compute retention time error
+        self.inhouse = inhouse  # if inhouse, retention time error can be computed
 
 
 
@@ -168,11 +169,18 @@ class MSPepSearch:
 
     @staticmethod
     def _to_docker_path(path: str) -> str:
-        """Convert a host path to Docker-compatible POSIX format (e.g. ``C:\\foo`` → ``/c/foo`` on Windows)."""
+        """Convert a host path to the format Docker expects for the current environment.
+
+        - MSYS2 (Windows, MSYSTEM set): /c/foo  — MSYS_NO_PATHCONV prevents further conversion
+        - Native Windows (PowerShell/CMD): C:/foo — forward-slash form Docker Desktop accepts
+        - Linux / macOS: unchanged POSIX path
+        """
         p = Path(os.path.abspath(path))
         if sys.platform == "win32":
-            drive, rest = os.path.splitdrive(str(p))
-            return "/" + drive[0].lower() + rest.replace("\\", "/")
+            if os.environ.get("MSYSTEM"):  # running inside MSYS2 / Git Bash
+                drive, rest = os.path.splitdrive(str(p))
+                return "/" + drive[0].lower() + rest.replace("\\", "/")
+            return p.as_posix()  # C:/Users/... for PowerShell / CMD
         return str(p)
 
     def _build_container_cmd(self, output_path: str) -> list[str]:
@@ -180,27 +188,31 @@ class MSPepSearch:
         input_file = Path(os.path.abspath(str(self.query.path)))
         input_dir = self._to_docker_path(str(input_file.parent))
         output_dir = self._to_docker_path(str(Path(os.path.abspath(output_path)).parent))
+        lib_binds = []
+        seen_container_paths = {}
+        for lib in self.libraries:
+            host_lib = self._to_docker_path(str(REPO_ROOT / "spectral_libraries" / lib.host_path))
+            container_lib = lib.path.as_posix()
+            if container_lib in seen_container_paths:
+                if seen_container_paths[container_lib] != host_lib:
+                    raise ValueError(f"Conflicting host paths for container mount {container_lib}")
+                continue
+            seen_container_paths[container_lib] = host_lib
+            lib_binds.append(f"{host_lib}:{container_lib}")
 
         input_bind = f"{input_dir}:/work/input"
         output_bind = f"{output_dir}:/work/output"
         container_input = f"/work/input/{input_file.name}"
         container_output = "/work/output/" + Path(os.path.abspath(output_path)).name
 
-        lib_binds = []
-        for lib in self.libraries:
-            host_lib_parent = self._to_docker_path(str(REPO_ROOT / lib.path.relative_to("/spectral-annotation").parent))
-            container_lib_parent = lib.path.parent.as_posix()
-            lib_binds.append(f"{host_lib_parent}:{container_lib_parent}")
-
         mspepsearch_cmd = self._build_cmd(container_input, container_output)
 
         if self.runtime == "docker":
-            container_cmd = ["docker", "run", "--rm", "-v", input_bind, "-v", output_bind]
+            container_cmd = ["docker", "run", "--rm", "--platform", "linux/amd64", "-v", input_bind, "-v", output_bind]
             for bind in lib_binds:
                 container_cmd += ["-v", bind]
         else:
-            if self.runtime == "apptainer":
-                print("Please Load Apptainer Module")
+            print("Please Load Apptainer Module")
             container_cmd = ["apptainer", "exec", "--bind", input_bind, "--bind", output_bind]
             for bind in lib_binds:
                 container_cmd += ["--bind", bind]
