@@ -4,3 +4,5 @@ spectral_libraries/HMDB/HMDB_ARCHIVE
 examples/INPUT/*.msp
 example/TEST/*.txt
 presentations/*
+testing/output/*
+testing/input/081425_HHEAR_Pilot_TAP_3_3.msp
