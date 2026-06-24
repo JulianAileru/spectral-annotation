@@ -1,3 +1,4 @@
+# Imports
 import sys,os
 from pathlib import Path
 REPO_ROOT = Path(os.path.abspath(__file__)).parent.parent
@@ -5,21 +6,44 @@ sys.path.append(os.path.abspath(REPO_ROOT))
 from src.mspepsearch import *
 from src.msp import *
 import pandas as pd
+import time
 
-query = MspFile(rf"{REPO_ROOT}/testing/input/lamotrigine_hmdb.msp",ion_mode='P')
+# Query
+query = MspFile(rf"{REPO_ROOT}/testing/input/spectra_in_nist_samples.msp",ion_mode='P')
+
+# IDENTITY_MSMS
 obj = MSPepSearch(query=query,
-            libraries=[NistSpectralLibrary.HMDB_POS],
+            libraries=[NistSpectralLibrary.NISTHRMSMS_1,NistSpectralLibrary.NISTHRMSMS_2],
             runtime='docker',
             algorithm=SearchAlgorithm.IDENTITY_MSMS,
-            min_match_factor=100,
+            min_match_factor=0,
             return_best_hits_only=True
             )
-print(" ".join(obj._build_container_cmd(output_path="testing/output/mspepsearchpy_lamotrigine_hmdb_test.txt")))
-#obj.run(output_path="testing/output/mspepsearchpy_lamotrigine_hmdb_test_best_hit_only_include_nist_libraries.txt")
-#df = pd.read_table("testing/output/mspepsearchpy_lamotrigine_hmdb_test_best_hit_only_include_nist_libraries.txt",sep='\t',header=3)
-#print(df.columns)
+t0 = time.time(); print(f"[IDENTITY_MSMS] start: {time.strftime('%H:%M:%S', time.localtime(t0))}")
+obj.run(output_path=rf"{REPO_ROOT}/testing/output/nist_results_IDENTITY_MSMS_mspepsearchpy.txt",n_cores=4)
+t1 = time.time(); print(f"[IDENTITY_MSMS] end: {time.strftime('%H:%M:%S', time.localtime(t1))}  elapsed: {t1-t0:.1f}s")
 
-#print(df[["Unknown","uID","Library","Score","Dot Product","Prob(%)","Rev-Dot","PSS-Dot",'CE']])
+# # IDENTITY_HIRES
+# obj = MSPepSearch(query=query,
+#             libraries=[NistSpectralLibrary.NISTHRMSMS_1,NistSpectralLibrary.NISTHRMSMS_2],
+#             runtime='docker',
+#             algorithm=SearchAlgorithm.IDENTITY_HIRES,
+#             min_match_factor=0,
+#             return_best_hits_only=True
+#             )
+# t0 = time.time(); print(f"[IDENTITY_HIRES] start: {time.strftime('%H:%M:%S', time.localtime(t0))}")
+# obj.run(output_path=rf"{REPO_ROOT}/testing/output/nist_results_IDENTITY_HIRES_mspepsearchpy.txt",n_cores=4)
+# t1 = time.time(); print(f"[IDENTITY_HIRES] end: {time.strftime('%H:%M:%S', time.localtime(t1))}  elapsed: {t1-t0:.1f}s")
 
-
+# # SIMILARITY_MSMS_HYBRID
+# obj = MSPepSearch(query=query,
+#             libraries=[NistSpectralLibrary.NISTHRMSMS_1,NistSpectralLibrary.NISTHRMSMS_2],
+#             runtime='docker',
+#             algorithm=SearchAlgorithm.SIMILARITY_MSMS_HYBRID,
+#             min_match_factor=0,
+#             return_best_hits_only=True
+#             )
+# t0 = time.time(); print(f"[SIMILARITY_MSMS_HYBRID] start: {time.strftime('%H:%M:%S', time.localtime(t0))}")
+# obj.run(output_path=rf"{REPO_ROOT}/testing/output/nist_results_SIMILARITY_MSMS_HYBRID_mspepsearchpy.txt",n_cores=4)
+# t1 = time.time(); print(f"[SIMILARITY_MSMS_HYBRID] end: {time.strftime('%H:%M:%S', time.localtime(t1))}  elapsed: {t1-t0:.1f}s")
 

@@ -9,15 +9,24 @@ import subprocess
 class Spectrum:
     """Single MS/MS spectrum with metadata and an (mz, intensity) peak list."""
 
-    Name: str = ""
-    Formula: str = ""
-    MW: float = 0.0
-    PrecursorMz: float = 0.0
-    IonMode: Literal["P", "N"] = "P"
-    NumPeaks: int = 0
+    Name: str
+    PrecursorMz: float
+    PrecursorType: Optional[str]
+    CollisionEnergy: Optional[str]
+    Ionization: Optional[str]
+    IonMode: Optional[Literal["P", "N"]]
+    RetentionTime: Optional[float]
+    InChiKey: Optional[str]
+    Formula: Optional[str]
+    CASNo: Optional[str]
+    SMILES: Optional[str]
+    CompoundClass: Optional[str]
+    Comments: Optional[str]
+    Charge: Optional[str]
+    MW: Optional[float]
+    NumPeaks: int
     Peaks: list[tuple[float, float]] = field(default_factory=list)
-    Comments: Optional[str] = None
-    CollisionEnergy: Optional[str] = None
+    Unannotated: list = field(default_factory=list)
 
 
 class MspFile:
@@ -29,15 +38,34 @@ class MspFile:
     """
 
     _KEY_MAP = {
-    "name": "Name",
-    "formula": "Formula",
-    "exactmass": "MW",
-    "mw":"MW",
-    "precursormz": "PrecursorMz",
-    "ion_mode": "IonMode",
-    "num peaks": "NumPeaks",
-    "comments": "Comments",
-    "collision_energy": "CollisionEnergy",
+        "name":             "Name",
+        "formula":          "Formula",
+        "exactmass":        "MW",
+        "mw":               "MW",
+        "charge":           "Charge",
+        "precursormz":      "PrecursorMz",
+        "precursor_mz":     "PrecursorMz",
+        "ion_mode":         "IonMode",
+        "num peaks":        "NumPeaks",
+        "comments":         "Comments",
+        "collision_energy": "CollisionEnergy",
+        "collisionenergy":  "CollisionEnergy",
+        "inchikey":         "InChiKey",
+        "inchi_key":        "InChiKey",
+        "retentiontime":    "RetentionTime",
+        "retention_time":   "RetentionTime",
+        "rt":               "RetentionTime",
+        "precursor_type":   "PrecursorType",
+        "precursortype":    "PrecursorType",
+        "adduct":           "PrecursorType",
+        "ionization":       "Ionization",
+        "ionisation":       "Ionization",
+        "smiles":           "SMILES",
+        "smilesstring":     "SMILES",
+        "casno":            "CASNo",
+        "cas":              "CASNo",
+        "compoundclass":    "CompoundClass",
+        "compound_class":   "CompoundClass",
     }
     def __init__(self, path: Optional[Path | str], ion_mode: Literal["P", "N"], spectra: Optional[list[Spectrum]] = None):
         """
@@ -79,6 +107,8 @@ class MspFile:
                         reading_peaks = True
                     elif key_lower in self._KEY_MAP:
                         current[self._KEY_MAP[key_lower]] = val.strip()
+                    else:
+                        current.setdefault("Unannotated", []).append({key_lower: val.strip()})
 
         if current:
             spectra.append(self._build_spectrum(current, ion_mode))
@@ -101,14 +131,22 @@ class MspFile:
         ]
 
     _MSP_FIELD_NAMES = {
-        "Name": "Name",
-        "Formula": "Formula",
-        "MW": "ExactMass",
-        "PrecursorMz": "PrecursorMZ",
-        "IonMode": "Ion_mode",
-        "NumPeaks": "Num Peaks",
-        "Comments": "Comments",
+        "Name":            "Name",
+        "Formula":         "Formula",
+        "MW":              "ExactMass",
+        "PrecursorMz":     "PrecursorMZ",
+        "PrecursorType":   "Precursor_type",
+        "Charge":          "Charge",
+        "IonMode":         "Ion_mode",
+        "Ionization":      "Ionization",
+        "RetentionTime":   "RetentionTime",
+        "InChiKey":        "InChIKey",
+        "SMILES":          "SMILES",
+        "CASNo":           "CASNo",
+        "CompoundClass":   "CompoundClass",
+        "Comments":        "Comments",
         "CollisionEnergy": "Collision_energy",
+        "NumPeaks":        "Num Peaks",  # must be last — peak list is written inline after this field
     }
 
     def to_msp(self) -> str:
@@ -118,7 +156,7 @@ class MspFile:
             lines: list[str] = []
             for attr, msp_key in self._MSP_FIELD_NAMES.items():
                 val = getattr(s, attr)
-                if val is None:
+                if val is None or val == "" or val == 0:
                     continue
                 if attr == "NumPeaks":
                     lines.append(f"{msp_key}: {len(s.Peaks)}")
@@ -134,14 +172,23 @@ class MspFile:
         """Construct a Spectrum from a parsed key-value dict and the file's ion mode."""
         return Spectrum(
             Name=raw.get("Name", ""),
-            Formula=raw.get("Formula", ""),
-            MW=float(raw.get("MW", 0.0)),
+            Formula="" if raw.get("Formula", "") == "unknown" else raw.get("Formula",""),
+            MW=float(raw.get("MW",0.0)),
             PrecursorMz=float(raw.get("PrecursorMz", 0.0)),
+            PrecursorType=raw.get("PrecursorType",""),
             IonMode=ion_mode,
+            Ionization=raw.get("Ionization",""),
+            RetentionTime=float(raw["RetentionTime"]) if "RetentionTime" in raw else None,
+            InChiKey=raw.get("InChiKey",""),
+            SMILES=raw.get("SMILES",""),
+            CASNo=raw.get("CASNo",""),
+            CompoundClass=raw.get("CompoundClass",""),
             NumPeaks=int(raw.get("NumPeaks", 0)),
             Peaks=raw.get("peaks", []),
-            Comments=raw.get("Comments"),
-            CollisionEnergy=raw.get("CollisionEnergy"),
+            Comments=raw.get("Comments",""),
+            CollisionEnergy=raw.get("CollisionEnergy",""),
+            Charge=raw.get("Charge",""),
+            Unannotated=raw.get("Unannotated", []),
         )
 
     def __len__(self) -> int:

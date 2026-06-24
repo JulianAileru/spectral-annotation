@@ -24,8 +24,8 @@ class SearchAlgorithm(Enum):
     """
 
     IDENTITY_MSMS          = ("azlGmi", True)
-    IDENTITY_HIRES         = ("aulGd", True)
-    SIMILARITY_MSMS_HYBRID = ("aylGd", True)
+    IDENTITY_HIRES         = ("aulGdi", True)
+    SIMILARITY_MSMS_HYBRID = ("aylGdi", True)
     SIMILARITY_MSMS_EI     = ("Md", False)
 
     def __init__(self, flags: str, hires: bool):
@@ -43,7 +43,7 @@ class NistSpectralLibrary(Enum):
     MONA_POS        = ("/spectral_libraries/MONA_POS",             "MONA/MONA_POS",             "P",   False)
 
     # -- Inhouse Libraries --
-    ENVIRONMENT_POS_1  = ("/spectral_libraries/ENVIRONMENT_POS_1", "Inhouse/ENVIRONMENT_POS_1", "P",   True)
+    ENVIRONMENTAL_POS_1  = ("/spectral_libraries/ENVIRONMENTAL_POS_1", "Inhouse/ENVIRONMENT_POS_1", "P",   True)
     DRUG_POS_2         = ("/spectral_libraries/DRUG_POS_2",        "Inhouse/DRUG_POS_2",        "P",   True)
     MICROBIOME_POS_3   = ("/spectral_libraries/MICROBIOME_POS_3",  "Inhouse/MICROBIOME_POS_3",  "P",   True)
     ENDOGENOUS_POS_4   = ("/spectral_libraries/ENDOGENOUS_POS_4",  "Inhouse/ENDOGENOUS_POS_4",  "P",   True)
@@ -139,28 +139,34 @@ class MSPepSearch:
             cmd += ["/MPPM", str(self.fragment_mz_tol)]
         elif self.algorithm.name == "IDENTITY_HIRES":
             cmd += ["/MPPM",str(self.fragment_mz_tol)]
+            cmd += ["/ZPPM", str(self.precursor_mz_tol)]
+            cmd += ["/ZIPPM",str(self.ignore_precursor_mz_tol)]
         elif self.algorithm.name == "SIMILARITY_MSMS_HYBRID":
-            raise NotImplementedError
+            cmd += ["/ZPPM", str(self.precursor_mz_tol)]
+            cmd += ["/ZIPPM",str(self.ignore_precursor_mz_tol)]
+            cmd += ["/MPPM", str(self.fragment_mz_tol)]
         elif self.algorithm.name == 'SIMILARITY_MSMS_EI':
             raise NotImplementedError
         else:
             raise ValueError("Algorithm Not Found")
         
         
-        cmd += ["/MatchPolarity", "/MatchCharge"]
+        #cmd += ["/MatchPolarity"]
+        #cmd += ["/MatchCharge"]
         cmd += ["/OUTTAB", output_path]
         cmd += ["/HITS", str(self.max_hits)]
         cmd += ["/All"]
         cmd += ["/MinMF", str(self.min_match_factor)]
-        cmd += ["/OutPrecursorType", 
+        cmd += ["/OutPrecursorMZ",
+                "/OutDeltaPrecursorMZ",
+                "/OutPrecursorType",
                 "/OutMW",
+                "/OutDeltaMW",
                 "/OutChemForm",
                 "/OutIK",
-                "/OutDeltaMW",
                 "/OutCE",
                 "/OutRevMF",
                 "/OutRRevMF",
-                "/OutSrchID",
                 "/OutNumMP"]
         if self.return_best_hits_only:
             cmd += ["/OutBestHitsOnly"]
