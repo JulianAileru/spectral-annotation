@@ -11,7 +11,7 @@ MSP File  (any spectral library in MSP format)
     ↓  SpectralLibrary.build_nist_library  →  lib2nist-container
 NIST Binary Library
     ↓  MSPepSearch.run  →  mspepsearch-container
-TSV Results  (Name, Score, Dot Product, InChIKey, Formula, ...)
+TSV Results  (Unknown, Rank, Score, Dot Product, InChIKey, Formula, ...)
 ```
 
 ---
@@ -20,7 +20,7 @@ TSV Results  (Name, Score, Dot Product, InChIKey, Formula, ...)
 
 - Python 3.10+
 - Docker (or Apptainer on HPC)
-- NIST binary tools (`lib2nist64.exe`, `MSPepSearch64.exe`) — **not distributed here**; place them in `lib2nist-container/binaries/` before building the image (see [lib2nist-container/README.md](lib2nist-container/README.md))
+- NIST binary tools (`lib2nist64.exe`, `MSPepSearch64.exe`) — bundled as zipped binaries in `lib2nist-container/binaries/` and `mspepsearch-container/binaries/`; unpacked into each image at build time (see [lib2nist-container/README.md](lib2nist-container/README.md))
 
 Python dependencies:
 
@@ -36,13 +36,19 @@ tqdm
 spectral-annotation/
 ├── src/
 │   ├── msp.py              # Spectrum / MspFile / SpectralLibrary classes
-│   ├── mspepsearch.py      # MSPepSearch wrapper + parallel search
+│   ├── mspepsearch.py      # MSPepSearch wrapper, SearchAlgorithm + NistSpectralLibrary presets
 │   └── libconverter.py     # lib2nist Wine wrapper (runs inside the container)
-├── notebooks/
-│   └── build_msp_parser.ipynb   # MSPepSearch usage examples
+├── notebooks/              # MSPepSearch usage examples and library-building notebooks
+├── testing/                # test.py + sample inputs/outputs used during development
+├── example/                # small/medium/large sample query spectra and expected output
+├── spectral_libraries/     # NIST-format libraries, laid out to match NistSpectralLibrary paths
+│   ├── HMDB/               # open-access library data, tracked in git
+│   └── NIST/               # NIST reference libraries (MAINLIB, hr_msms_nist, ...) — gitignored, not redistributable; build locally via Step 1
 ├── lib2nist-container/     # Docker image for lib2nist64 (see its own README)
 └── mspepsearch-container/  # Docker image for MSPepSearch64
 ```
+
+`MspFile` parses several MSP field-name variants (NIST, Progenesis, Compound Discoverer, etc. — e.g. `precursor_mz`/`PrecursorMZ`, `rt`/`retention_time`, `adduct`/`precursor_type`) into a common `Spectrum` schema, so library and query files from different exporters can be mixed.
 
 ---
 
@@ -73,18 +79,28 @@ For container build instructions see [lib2nist-container/README.md](lib2nist-con
 
 ## Step 2 — Search Query Spectra
 
-```python
-from src.msp import MspFile, SpectralLibrary
-from src.mspepsearch import MSPepSearch, SearchAlgorithm
+`MSPepSearch` searches against one or more **`NistSpectralLibrary`** presets rather than arbitrary paths. Each member of the enum bundles the container mount path, the host path (relative to `spectral_libraries/`), ion mode, and whether it's an in-house library:
 
-query   = MspFile("example/INPUT/query.msp", ion_mode="P")
-library = SpectralLibrary(library_name="my_library", files=[pos])
+```python
+class NistSpectralLibrary(Enum):
+    MAINLIB, NISTHRMSMS_1, NISTHRMSMS_2, HMDB_POS,
+    TOXCAST_POS, GNPS_POS, MONA_POS,
+    ENVIRONMENTAL_POS_1, DRUG_POS_2, MICROBIOME_POS_3,
+    ENDOGENOUS_POS_4, FOODOME_POS_5, ...
+```
+
+A library built in Step 1 is searchable once its output directory matches one of these presets' `host_path` (or a new member is added to `src/mspepsearch.py` pointing at it).
+
+```python
+from src.msp import MspFile
+from src.mspepsearch import MSPepSearch, SearchAlgorithm, NistSpectralLibrary
+
+query = MspFile("example/INPUT/small_msms_spectrum_example.msp", ion_mode="P")
 
 search = MSPepSearch(
     query=query,
-    library=library,
+    libraries=[NistSpectralLibrary.NISTHRMSMS_1, NistSpectralLibrary.NISTHRMSMS_2],
     algorithm=SearchAlgorithm.IDENTITY_MSMS,
-    lib_paths=["spectral_libraries/NIST/my_library_P"],
     runtime="docker",
     min_match_factor=500,
 )
@@ -92,33 +108,35 @@ search = MSPepSearch(
 search.run("example/OUTPUT/results.txt", n_cores=4)
 ```
 
-Results are written as a tab-separated file readable with pandas:
+Results are written as a tab-separated file with three leading comment lines (`>`) followed by the column header, readable with pandas:
 
 ```python
 import pandas as pd
 df = pd.read_table("example/OUTPUT/results.txt", sep="\t", header=3)
 ```
 
-Output columns include: `Unknown`, `Rank`, `Score`, `Dot Product`, `Library`, `Id`, `InChIKey`, `Formula`, `Prec.Type`, `DeltaMW`, `Nreps`.
+Output columns include: `Unknown`, `uInChIKey`, `Precursor m/z`, `Rank`, `Library`, `Id`, `Mass`, `Delta(m/z)`, `DeltaMW`, `Lib Precursor m/z`, `Lib MW`, `Score`, `Dot Product`, `Prob(%)`, `Rev-Dot`, `PSS-Dot`, `NumMP`, `Charge`, `Formula`, `Prec.Type`, `CE`, `InChIKey`, `Nreps`.
 
 ---
 
 ## Search Algorithms
 
-| Algorithm | Description | Precursor filter | Fragment filter |
-|---|---|---|---|
-| `IDENTITY_MSMS` | Hybrid identity search for LC-MS/MS data | ppm window | Da window |
-| `IDENTITY_HIRES` | High-resolution identity search | — | Da window |
-| `SIMILARITY_MSMS_HYBRID` | Hybrid similarity search | ppm window | Da window |
-| `SIMILARITY_MSMS_EI` | Electron-ionization similarity search | — | — |
+| Algorithm | Description | Status |
+|---|---|---|
+| `IDENTITY_MSMS` | Hybrid identity search for LC-MS/MS data | Implemented — precursor (ppm) + fragment (ppm) tolerances applied |
+| `IDENTITY_HIRES` | High-resolution identity search | Implemented — same precursor/fragment ppm tolerances as `IDENTITY_MSMS` |
+| `SIMILARITY_MSMS_HYBRID` | Hybrid similarity search | Implemented — same precursor/fragment ppm tolerances as `IDENTITY_MSMS` |
+| `SIMILARITY_MSMS_EI` | Electron-ionization similarity search | **Not implemented** — raises `NotImplementedError` if selected |
+
+All implemented algorithms pass tolerances to MSPepSearch as **ppm** windows (`/ZPPM`, `/ZIPPM`, `/MPPM`), not Da.
 
 ### Key parameters
 
 | Parameter | Default | Description |
 |---|---|---|
-| `precursor_mz_tol` | `20` ppm | Precursor mass tolerance |
-| `fragment_mz_tol` | `0.01` Da | Fragment ion tolerance |
-| `ignore_precursor_mz_tol` | `1.6` Da | Window around precursor excluded from fragment matching |
+| `precursor_mz_tol` | `5` ppm | Precursor mass tolerance |
+| `fragment_mz_tol` | `15` ppm | Fragment ion tolerance |
+| `ignore_precursor_mz_tol` | `5` ppm | Window around the precursor excluded from fragment matching |
 | `max_hits` | `100` | Maximum hits reported per query spectrum |
 | `min_match_factor` | `500` | Minimum match factor (0–999) to report a hit |
 | `return_best_hits_only` | `False` | Emit only the top-ranked hit per spectrum |
@@ -139,4 +157,5 @@ Set `runtime="apptainer"` and point `image` at a `.sif` file. See [lib2nist-cont
 
 ## Notes
 
-- NIST library flags for custom NIST library references are planned for a future release.
+- Searchable libraries are limited to the presets defined in `NistSpectralLibrary` (`src/mspepsearch.py`); add a new enum member (container path, host path, ion mode, in-house flag) to make another built library searchable.
+- `SIMILARITY_MSMS_EI` is defined as a preset but not yet wired up — selecting it raises `NotImplementedError`.
