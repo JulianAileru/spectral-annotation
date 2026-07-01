@@ -1,0 +1,40 @@
+Name: Lamotrigine
+Precursor_type: [M+H]+
+Instrument_type: HCD
+Collision_energy: NCE=50% 25eV
+PrecursorMZ: 256.0151
+Formula: C9H7Cl2N5
+MW: 255
+ExactMass: 255.007851
+CAS#: 84057-84-1
+NIST#: 1182023
+ID#: 76142
+DB: hr_msms_nist
+Comment: NIST Mass Spectrometry Data Center
+Notes: Consensus spectrum; Acetonitrile/Water/Formic acid; Vial_ID=3215; mz_diff=0.0001; Nreps=16/16
+Spectrum_type: MS2
+Instrument: Thermo Finnigan Elite Orbitrap
+Sample inlet: direct flow injection
+Ionization: ESI
+Collision gas: N2
+Ion mode: P
+InChIKey: PYZRQGJRPPTADH-UHFFFAOYSA-N
+Num Peaks: 18
+58.0397 15.4
+151.0185 5.6
+156.9608 3.3
+158.9764 13.2
+165.0214 11.5
+166.0293 16.9
+171.9716 17.3
+173.9873 7.7
+183.9714 10.7
+185.9871 17.4
+186.9824 18.1
+210.9825 32.4
+211.9780 2.5
+213.9938 4.5
+220.0390 11.2
+229.0045 6.7
+256.0152 999.0
+257.0193 27.6

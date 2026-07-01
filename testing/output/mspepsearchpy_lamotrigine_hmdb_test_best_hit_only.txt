@@ -1,7 +1,0 @@
-> MSPepSearch ver. 0.9.7.1 build Fri Mar 15 13:11:23 2024. Started 05/27/26 at 20:04:35. Command line:
-> "Z:\opt\mspepsearch\MSPepSearch64.exe" azlDmi /INP /work/input/lamotrigine_hmdb.msp /LIB /spectral-annotation/spectral_libraries/HMDB/NIST-MS-Positive/hmdb_experimental_P /LibInMem /ZPPM 5 /ZIPPM 5 /MPPM 15 /MatchPolarity /MatchCharge /OUTTAB /work/output/mspepsearchpy_lamotrigine_hmdb_test_best_hit_only.txt /HITS 100 /All /MinMF 100 /OutPrecursorType /OutMW /OutChemForm /OutIK /OutDeltaMW /OutCE /OutRevMF /OutRRevMF /OutNumMP /OutBestHitsOnly
->
-Unknown	uInChIKey	Rank	Library	Id	Mass	DeltaMW	Lib MW	Score	Dot Product	Prob(%)	Rev-Dot	PSS-Dot	NumMP	Peptide	Charge	Formula	Prec.Type	CE	FlankRes	Mods	Pep	InChIKey	Nreps	Tfratio	Protein
-Lamotrigine	PYZRQGJRPPTADH-UHFFFAOYSA-N	1	hmdb_experimental_P	1	255.008		255	999	999	100.0	999	999	34	Lamotrigine	1	C9H7Cl2N5	[M+H]+	90				PYZRQGJRPPTADH-UHFFFAOYSA-N			
->
-> Completed. 1 spectra in 0.163 sec, process time = 0.571 sec (read 0.002s print 0.002s init pio 0.000s aux 0.000s sp 0.000s, search only: 0.000s+0.158s=0.158s, 6.33982 spec/s) 6.13 spec/s Compared 22 spec (134.86 spec/s), No spectra compared 0, No hits 0, peaks/spec 34.00
