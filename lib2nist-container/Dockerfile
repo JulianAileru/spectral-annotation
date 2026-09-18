@@ -58,7 +58,7 @@ ENV PATH=/opt/lib2nist/:$PATH
 COPY lib2nist-container/convert.ini          /opt/lib2nist/convert.ini
 COPY lib2nist-container/wrapper.ini          /opt/lib2nist/wrapper.ini
 COPY lib2nist-container/run_with_wine_prefix.sh /usr/local/bin/run_with_wine_prefix.sh
-COPY src/libconverter.py                     /usr/local/bin/libconverter.py
+COPY src/spectral_annotation/libconverter.py /usr/local/bin/libconverter.py
 RUN chmod +x /usr/local/bin/run_with_wine_prefix.sh /usr/local/bin/libconverter.py
 
 WORKDIR /work

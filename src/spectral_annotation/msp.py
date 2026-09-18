@@ -3,7 +3,9 @@ import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, Optional, Tuple, Mapping, Any
+import os
 import subprocess
+from .runtime import container_prefix, default_image
 
 @dataclass
 class Spectrum:
@@ -212,8 +214,12 @@ class SpectralLibrary:
 
     library_name: str
     runtime: Literal['docker', 'apptainer'] = 'docker'
-    image: str = "/spectral-annotation/lib2nist-container/apptainer-files/nist-tools-latest.sif"
+    image: Optional[str] = None
     files: list[MspFile] = field(default_factory=list)
+
+    def __post_init__(self):
+        if self.image is None:
+            self.image = default_image("nist-tools", self.runtime)
 
     @property
     def positive(self) -> Optional[MspFile]:
@@ -232,22 +238,17 @@ class SpectralLibrary:
         return iter(self.files)
     def _build_container_cmd(self, input_path: str, output_lib: str) -> list[str]:
         """Build the Docker/Apptainer command to run libconverter for one MSP file."""
-        output_dir = str(Path(output_lib).parent)
-        input_bind = f"{input_path}:/work/input.msp"
+        # Bind mounts require absolute host paths (both Docker and Apptainer).
+        input_abs = os.path.abspath(input_path)
+        output_dir = os.path.dirname(os.path.abspath(output_lib))
+        os.makedirs(output_dir, exist_ok=True)
+        input_bind = f"{input_abs}:/work/input.msp"
         output_bind = f"{output_dir}:/work/output"
         container_outlib = "/work/output/" + Path(output_lib).name
 
-        if self.runtime == "docker":
-            return ["docker", "run", "--rm",
-                    "-v", input_bind, "-v", output_bind,
-                    self.image, "python3", "/usr/local/bin/libconverter.py",
-                    "--input", "/work/input.msp", "--outlib", container_outlib]
-        else:
-            print("Please Load Apptainer Module")
-            return ["apptainer", "exec",
-                    "--bind", input_bind, "--bind", output_bind,
-                    self.image, "python3", "/usr/local/bin/libconverter.py",
-                    "--input", "/work/input.msp", "--outlib", container_outlib]
+        return container_prefix(self.runtime, self.image, [input_bind, output_bind]) + [
+            "python3", "/usr/local/bin/libconverter.py",
+            "--input", "/work/input.msp", "--outlib", container_outlib]
     def build_nist_library(self, ion_mode: Literal["P", "N"], output_lib: str):
         """
         Run lib2nist conversion for the given ion mode via container.

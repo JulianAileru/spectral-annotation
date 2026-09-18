@@ -1,9 +1,8 @@
 from dataclasses import dataclass
 from pathlib import Path
 import sys, os, tempfile, concurrent.futures
-REPO_ROOT = Path(os.path.abspath(__file__)).parent.parent
-sys.path.append(os.path.abspath(REPO_ROOT))
-from src.msp import MspFile, SpectralLibrary
+from .msp import MspFile, SpectralLibrary
+from .runtime import REPO_ROOT, container_prefix, default_image
 from typing import Optional, Literal
 import subprocess
 from enum import Enum
@@ -94,7 +93,7 @@ class MSPepSearch:
         ignore_precursor_mz_tol: float = 5,
         max_hits: int = 100,
         min_match_factor: int = 500,
-        image: str = "ghcr.io/julianaileru/spectral-annotation/mspepsearch:latest",
+        image: Optional[str] = None,
     ):
         self.query = query
         self.libraries = libraries
@@ -107,7 +106,7 @@ class MSPepSearch:
         self.fragment_mz_tol = fragment_mz_tol
         self.max_hits = max_hits
         self.min_match_factor = min_match_factor
-        self.image = image
+        self.image = image or default_image("mspepsearch", runtime)
 
 
     def _build_positional_flags(self) -> str:
@@ -213,17 +212,8 @@ class MSPepSearch:
 
         mspepsearch_cmd = self._build_cmd(container_input, container_output)
 
-        if self.runtime == "docker":
-            container_cmd = ["docker", "run", "--rm", "--platform", "linux/amd64", "-v", input_bind, "-v", output_bind]
-            for bind in lib_binds:
-                container_cmd += ["-v", bind]
-        else:
-            print("Please Load Apptainer Module")
-            container_cmd = ["apptainer", "exec", "--bind", input_bind, "--bind", output_bind]
-            for bind in lib_binds:
-                container_cmd += ["--bind", bind]
-
-        return container_cmd + [self.image] + mspepsearch_cmd
+        container_cmd = container_prefix(self.runtime, self.image, [input_bind, output_bind, *lib_binds])
+        return container_cmd + mspepsearch_cmd
 
     def run(self, output_path: str, n_cores: int = 1) -> None:
         """
