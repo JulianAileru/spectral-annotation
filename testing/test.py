@@ -2,11 +2,14 @@
 import sys,os
 from pathlib import Path
 REPO_ROOT = Path(os.path.abspath(__file__)).parent.parent
-sys.path.append(os.path.abspath(REPO_ROOT))
-from src.mspepsearch import *
-from src.msp import *
+sys.path.append(os.path.join(REPO_ROOT, "src"))
+from spectral_annotation.mspepsearch import *
+from spectral_annotation.msp import *
 import pandas as pd
 import time
+
+RUNTIME = os.environ.get("RUNTIME", "docker")  # 'docker' or 'apptainer'
+os.makedirs(rf"{REPO_ROOT}/testing/output", exist_ok=True)
 
 # Query
 query = MspFile(rf"{REPO_ROOT}/testing/input/spectra_in_nist_samples.msp",ion_mode='P')
@@ -14,7 +17,7 @@ query = MspFile(rf"{REPO_ROOT}/testing/input/spectra_in_nist_samples.msp",ion_mo
 # IDENTITY_MSMS
 obj = MSPepSearch(query=query,
             libraries=[NistSpectralLibrary.NISTHRMSMS_1,NistSpectralLibrary.NISTHRMSMS_2],
-            runtime='docker',
+            runtime=RUNTIME,
             algorithm=SearchAlgorithm.IDENTITY_MSMS,
             min_match_factor=0,
             return_best_hits_only=True
