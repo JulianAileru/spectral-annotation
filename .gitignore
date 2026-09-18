@@ -8,3 +8,5 @@ testing/output/*
 testing/input/081425_HHEAR_Pilot_TAP_3_3.msp
 testing/input/3 NIST from all 5 batches processed together.csv
 containers/*.sif
+__pycache__/
+*.pyc
