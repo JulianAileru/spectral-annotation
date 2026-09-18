@@ -155,14 +155,14 @@ run_with_wine_prefix.sh MSPepSearch64.exe /h
 The image is published to GitHub Container Registry:
 
 ```bash
-docker pull ghcr.io/julianaleru/nist-tools:latest
+docker pull ghcr.io/julianaileru/spectral-annotation/nist-tools:latest
 ```
 
 To push a new version after rebuilding:
 
 ```bash
-docker tag nist-tools:latest ghcr.io/julianaleru/nist-tools:latest
-docker push ghcr.io/julianaleru/nist-tools:latest
+docker tag nist-tools:latest ghcr.io/julianaileru/spectral-annotation/nist-tools:latest
+docker push ghcr.io/julianaileru/spectral-annotation/nist-tools:latest
 ```
 
 ---
@@ -185,7 +185,7 @@ apptainer build /work/users/j/a/jaileru/containers/nist-tools.sif \
 Or pull directly from GHCR:
 
 ```bash
-apptainer pull docker://ghcr.io/julianaleru/nist-tools:latest
+apptainer pull docker://ghcr.io/julianaileru/spectral-annotation/nist-tools:latest
 ```
 
 Running a conversion on Longleaf:

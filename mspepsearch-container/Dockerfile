@@ -1,10 +1,10 @@
 # mspepsearch: Wine + MSPepSearch64 for metabolomics spectral search
 #
-# Build context expects:
-#   ./binaries/MSPepSearch.zip   (from NIST)
+# Build context is the project root. Expects:
+#   ./mspepsearch-container/binaries/MSPepSearch.zip   (from NIST)
 #
 # Build:
-#   docker build -f mspepsearch-container/Dockerfile -t mspepsearch:latest mspepsearch-container/
+#   docker build -f mspepsearch-container/Dockerfile -t mspepsearch:latest .
 #
 # Convert to Apptainer on Longleaf:
 #   docker save mspepsearch:latest -o mspepsearch.tar
