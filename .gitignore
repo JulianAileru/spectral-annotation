@@ -1,5 +1,8 @@
 lib2nist-apptainer/apptainer-files/nist-tools.sif
 spectral_libraries/NIST/*
+spectral_libraries/NIST23/
+spectral_libraries/NIST26/
+spectral_libraries/ARCHIVE/
 spectral_libraries/HMDB/HMDB_ARCHIVE
 examples/INPUT/*.msp
 example/TEST/*.txt

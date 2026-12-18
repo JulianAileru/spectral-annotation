@@ -83,8 +83,13 @@ class OntologyAssignment:
         if not public_database:
             return None
 
-        nist_libs = {os.path.basename(NistSpectralLibrary.NISTHRMSMS_1.path),
-                     os.path.basename(NistSpectralLibrary.NISTHRMSMS_2.path)}
+        nist_libs = {os.path.basename(lib.path) for lib in (
+            NistSpectralLibrary.NIST26_HRMSMS_1,
+            NistSpectralLibrary.NIST26_HRMSMS_2,
+            NistSpectralLibrary.NIST26_HRMSMS_3,
+            NistSpectralLibrary.NIST23_HRMSMS_1,
+            NistSpectralLibrary.NIST23_HRMSMS_2,
+        )}
         hmdb_libs = {os.path.basename(NistSpectralLibrary.HMDB_POS.path),
                      os.path.basename(NistSpectralLibrary.HMDB_NEG.path)}
 

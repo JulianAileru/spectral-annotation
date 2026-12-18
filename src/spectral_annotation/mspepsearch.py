@@ -33,10 +33,16 @@ class SearchAlgorithm(Enum):
 class NistSpectralLibrary(Enum):
     #                         container path                       host path (relative to REPO_ROOT/spectral_libraries/)  ion_mode  inhouse
     # -- Public/Proprietary Libraries --
-    MAINLIB         = ("/spectral_libraries/MAINLIB",              "NIST/MAINLIB",              "P",   False)
-    NISTHRMSMS_1    = ("/spectral_libraries/hr_msms_nist",         "NIST/hr_msms_nist",         None,  False)
-    NISTHRMSMS_2    = ("/spectral_libraries/hr_msms_nist#2",       "NIST/hr_msms_nist#2",       None,  False)
+    # NIST23 and NIST26 share container paths (the mount name is what MSPepSearch reports in the
+    # "Library" column), so they cannot be combined in one search. Pass every part of a version.
+    MAINLIB         = ("/spectral_libraries/MAINLIB",              "NIST23/MAINLIB",            "P",   False)
+    NIST26_HRMSMS_1 = ("/spectral_libraries/hr_msms_nist",         "NIST26/hr_msms_nist",       None,  False)
+    NIST26_HRMSMS_2 = ("/spectral_libraries/hr_msms_nist#2",       "NIST26/hr_msms_nist#2",     None,  False)
+    NIST26_HRMSMS_3 = ("/spectral_libraries/hr_msms_nist#3",       "NIST26/hr_msms_nist#3",     None,  False)
+    NIST23_HRMSMS_1 = ("/spectral_libraries/hr_msms_nist",         "NIST23/hr_msms_nist",       None,  False)
+    NIST23_HRMSMS_2 = ("/spectral_libraries/hr_msms_nist#2",       "NIST23/hr_msms_nist#2",     None,  False)
     HMDB_POS        = ("/spectral_libraries/HMDB_POS_EXP_NIST_LIB","HMDB/HMDB_POS_EXP_NIST_LIB","P",  False)
+    HMDB_NEG        = ("/spectral_libraries/HMDB_NEG_EXP_NIST_LIB","HMDB/HMDB_NEG_EXP_NIST_LIB","N",  False)
     TOXCAST_POS     = ("/spectral_libraries/TOXCAST_POS",          "TOXCAST/TOXCAST_POS",       "P",   False)
     GNPS_POS        = ("/spectral_libraries/GNPS_POS",             "GNPS/GNPS_POS",             "P",   False)
     MONA_POS        = ("/spectral_libraries/MONA_POS",             "MONA/MONA_POS",             "P",   False)

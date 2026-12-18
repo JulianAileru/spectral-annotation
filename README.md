@@ -43,7 +43,9 @@ spectral-annotation/
 ├── example/                # small/medium/large sample query spectra and expected output
 ├── spectral_libraries/     # NIST-format libraries, laid out to match NistSpectralLibrary paths
 │   ├── HMDB/               # open-access library data, tracked in git
-│   └── NIST/               # NIST reference libraries (MAINLIB, hr_msms_nist, ...) — gitignored, not redistributable; build locally via Step 1
+│   ├── NIST26/             # NIST 26 reference libraries (hr_msms_nist, #2, #3, ...) — gitignored, not redistributable
+│   ├── NIST23/             # NIST 23 reference libraries (MAINLIB, hr_msms_nist, #2, ...) — gitignored, not redistributable
+│   └── NIST/               # libraries built locally via Step 1 — gitignored
 ├── lib2nist-container/     # Docker image for lib2nist64 (see its own README)
 └── mspepsearch-container/  # Docker image for MSPepSearch64
 ```
@@ -83,7 +85,10 @@ For container build instructions see [lib2nist-container/README.md](lib2nist-con
 
 ```python
 class NistSpectralLibrary(Enum):
-    MAINLIB, NISTHRMSMS_1, NISTHRMSMS_2, HMDB_POS,
+    MAINLIB,
+    NIST26_HRMSMS_1, NIST26_HRMSMS_2, NIST26_HRMSMS_3,
+    NIST23_HRMSMS_1, NIST23_HRMSMS_2,
+    HMDB_POS, HMDB_NEG,
     TOXCAST_POS, GNPS_POS, MONA_POS,
     ENVIRONMENTAL_POS_1, DRUG_POS_2, MICROBIOME_POS_3,
     ENDOGENOUS_POS_4, FOODOME_POS_5, ...
@@ -99,7 +104,7 @@ query = MspFile("example/INPUT/small_msms_spectrum_example.msp", ion_mode="P")
 
 search = MSPepSearch(
     query=query,
-    libraries=[NistSpectralLibrary.NISTHRMSMS_1, NistSpectralLibrary.NISTHRMSMS_2],
+    libraries=[NistSpectralLibrary.NIST26_HRMSMS_1, NistSpectralLibrary.NIST26_HRMSMS_2, NistSpectralLibrary.NIST26_HRMSMS_3],
     algorithm=SearchAlgorithm.IDENTITY_MSMS,
     runtime="docker",
     min_match_factor=500,
@@ -157,5 +162,6 @@ Set `runtime="apptainer"` and point `image` at a `.sif` file. See [lib2nist-cont
 
 ## Notes
 
+- **NIST version:** use the `NIST26_HRMSMS_*` members for NIST 26 (three parts) or `NIST23_HRMSMS_*` for NIST 23 (two parts). Pass every part of a version, or the search covers only some of its spectra. The two versions can't be combined in one search (`ValueError`), and the `Library` column reads `hr_msms_nist[#n]` for both, so record the version in the output filename.
 - Searchable libraries are limited to the presets defined in `NistSpectralLibrary` (`src/mspepsearch.py`); add a new enum member (container path, host path, ion mode, in-house flag) to make another built library searchable.
 - `SIMILARITY_MSMS_EI` is defined as a preset but not yet wired up — selecting it raises `NotImplementedError`.

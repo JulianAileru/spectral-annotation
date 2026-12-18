@@ -11,7 +11,7 @@ out.parent.mkdir(exist_ok=True)
 query = MspFile(str(REPO_ROOT / "example/INPUT/small_msms_spectrum_example.msp"), ion_mode="P")
 search = MSPepSearch(
     query=query,
-    libraries=[NistSpectralLibrary.NISTHRMSMS_1, NistSpectralLibrary.NISTHRMSMS_2],
+    libraries=[NistSpectralLibrary.NIST26_HRMSMS_1, NistSpectralLibrary.NIST26_HRMSMS_2, NistSpectralLibrary.NIST26_HRMSMS_3],
     algorithm=SearchAlgorithm.IDENTITY_MSMS,
     runtime="apptainer",
     min_match_factor=500,

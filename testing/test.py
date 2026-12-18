@@ -16,7 +16,7 @@ query = MspFile(rf"{REPO_ROOT}/testing/input/spectra_in_nist_samples.msp",ion_mo
 
 # IDENTITY_MSMS
 obj = MSPepSearch(query=query,
-            libraries=[NistSpectralLibrary.NISTHRMSMS_1,NistSpectralLibrary.NISTHRMSMS_2],
+            libraries=[NistSpectralLibrary.NIST26_HRMSMS_1,NistSpectralLibrary.NIST26_HRMSMS_2,NistSpectralLibrary.NIST26_HRMSMS_3],
             runtime=RUNTIME,
             algorithm=SearchAlgorithm.IDENTITY_MSMS,
             min_match_factor=0,
@@ -28,7 +28,7 @@ t1 = time.time(); print(f"[IDENTITY_MSMS] end: {time.strftime('%H:%M:%S', time.l
 
 # # IDENTITY_HIRES
 # obj = MSPepSearch(query=query,
-#             libraries=[NistSpectralLibrary.NISTHRMSMS_1,NistSpectralLibrary.NISTHRMSMS_2],
+#             libraries=[NistSpectralLibrary.NIST26_HRMSMS_1,NistSpectralLibrary.NIST26_HRMSMS_2,NistSpectralLibrary.NIST26_HRMSMS_3],
 #             runtime='docker',
 #             algorithm=SearchAlgorithm.IDENTITY_HIRES,
 #             min_match_factor=0,
@@ -40,7 +40,7 @@ t1 = time.time(); print(f"[IDENTITY_MSMS] end: {time.strftime('%H:%M:%S', time.l
 
 # # SIMILARITY_MSMS_HYBRID
 # obj = MSPepSearch(query=query,
-#             libraries=[NistSpectralLibrary.NISTHRMSMS_1,NistSpectralLibrary.NISTHRMSMS_2],
+#             libraries=[NistSpectralLibrary.NIST26_HRMSMS_1,NistSpectralLibrary.NIST26_HRMSMS_2,NistSpectralLibrary.NIST26_HRMSMS_3],
 #             runtime='docker',
 #             algorithm=SearchAlgorithm.SIMILARITY_MSMS_HYBRID,
 #             min_match_factor=0,
