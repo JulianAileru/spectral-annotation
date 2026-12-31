@@ -1,0 +1,43 @@
+Bootstrap: docker
+From: ubuntu:22.04
+
+# Apptainer equivalent of mspepsearch-container/Dockerfile (keep the two in sync).
+# Build from the project root, no root/Docker needed:
+#   apptainer build containers/mspepsearch.sif mspepsearch-container/mspepsearch.def
+
+%files
+    mspepsearch-container/binaries/MSPepSearch.zip /opt/staging/MSPepSearch.zip
+    mspepsearch-container/binaries/run_with_wine_prefix.sh /usr/local/bin/run_with_wine_prefix.sh
+
+%post
+    set -eu
+    export DEBIAN_FRONTEND=noninteractive WINEDEBUG=-all LANG=C.UTF-8 LC_ALL=C.UTF-8
+    # The host TMPDIR may not exist inside the build container.
+    export TMPDIR=/tmp
+    apt-get update
+    apt-get install -y --no-install-recommends \
+        wine wine64 xvfb xauth unzip rsync ca-certificates procps python3
+    rm -rf /var/lib/apt/lists/*
+
+    mkdir -p /opt/mspepsearch
+    unzip -o /opt/staging/MSPepSearch.zip -d /opt/staging/unzipped
+    mv /opt/staging/unzipped/2024_03_15_MSPepSearch_x64/* /opt/mspepsearch/
+    rm -rf /opt/staging
+    chmod -R a+rx /opt/mspepsearch
+
+    # Pre-initialize the 64-bit Wine prefix; run_with_wine_prefix.sh copies it at runtime.
+    export WINEPREFIX=/opt/wine64 WINEARCH=win64
+    WINEDLLOVERRIDES="winemenubuilder.exe=d" xvfb-run --auto-servernum wineboot --init
+    wineserver -w
+    test -f /opt/wine64/system.reg
+    chmod -R a+rX /opt/wine64
+
+    chmod 755 /usr/local/bin/run_with_wine_prefix.sh
+    mkdir -p /work
+
+%environment
+    export WINEDEBUG=-all LANG=C.UTF-8 LC_ALL=C.UTF-8
+    export PATH=/opt/mspepsearch:$PATH
+
+%runscript
+    exec /bin/bash "$@"
