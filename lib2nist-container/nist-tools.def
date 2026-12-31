@@ -1,0 +1,45 @@
+Bootstrap: docker
+From: ubuntu:22.04
+
+# Apptainer equivalent of lib2nist-container/Dockerfile (keep the two in sync).
+# Build from the project root, no root/Docker needed:
+#   apptainer build containers/nist-tools.sif lib2nist-container/nist-tools.def
+
+%files
+    lib2nist-container/binaries/lib2nist.zip /opt/staging/lib2nist.zip
+    lib2nist-container/convert.ini /opt/lib2nist/convert.ini
+    lib2nist-container/wrapper.ini /opt/lib2nist/wrapper.ini
+    lib2nist-container/run_with_wine_prefix.sh /usr/local/bin/run_with_wine_prefix.sh
+    src/spectral_annotation/libconverter.py /usr/local/bin/libconverter.py
+
+%post
+    set -eu
+    export DEBIAN_FRONTEND=noninteractive WINEDEBUG=-all LANG=C.UTF-8 LC_ALL=C.UTF-8
+    # The host TMPDIR may not exist inside the build container.
+    export TMPDIR=/tmp
+    apt-get update
+    apt-get install -y --no-install-recommends \
+        wine wine64 xvfb xauth cabextract unzip ca-certificates procps rsync python3 python3-pip
+    rm -rf /var/lib/apt/lists/*
+
+    cd /opt/lib2nist
+    unzip -o /opt/staging/lib2nist.zip
+    rm -rf /opt/staging
+    chmod -R a+rX /opt/lib2nist
+
+    # Pre-initialize the 64-bit Wine prefix; run_with_wine_prefix.sh copies it at runtime.
+    export WINEPREFIX=/opt/wine64 WINEARCH=win64
+    WINEDLLOVERRIDES="winemenubuilder.exe=d" xvfb-run --auto-servernum wineboot --init
+    wineserver -w
+    test -f /opt/wine64/system.reg
+    chmod -R a+rX /opt/wine64
+
+    chmod 755 /usr/local/bin/run_with_wine_prefix.sh /usr/local/bin/libconverter.py
+    mkdir -p /work
+
+%environment
+    export WINEDEBUG=-all LANG=C.UTF-8 LC_ALL=C.UTF-8
+    export PATH=/opt/lib2nist:$PATH
+
+%runscript
+    exec /bin/bash "$@"
