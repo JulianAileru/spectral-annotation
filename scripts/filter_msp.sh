@@ -7,5 +7,5 @@
 #SBATCH --mail-user=jaileru@unc.edu
 #SBATCH --mail-type=END,FAIL
 
-source /hickory/proj/nrimetabolomics/projects/spectral-annotation/.venv/bin/activate
+source /hickory/proj/nrimetabolomics/projects/UNC/repos/spectral-annotation/.venv/bin/activate
 uv run python write_batch_effect_corrected_msp.py
